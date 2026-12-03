@@ -22,6 +22,11 @@ on:
         required: false
         type: boolean
         default: true
+      lucy_ros_packages_ref:
+        description: lucy_ros_packages ref to take lucy_config_generator from
+        required: false
+        type: string
+        default: "dev"
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -63,6 +68,17 @@ jobs:
           mkdir -p "${COLCON_WS}/src"
           cp -a "${GITHUB_WORKSPACE}" "${COLCON_WS}/src/${{ inputs.package_name }}"
 
+      - name: Check out lucy_config_generator
+        uses: actions/checkout@v4
+        with:
+          repository: Lucy-Robotics/lucy_ros_packages
+          ref: ${{ inputs.lucy_ros_packages_ref }}
+          path: .lucy_ros_packages
+          sparse-checkout: lucy_config_generator
+
+      - name: Add lucy_config_generator to the workspace
+        run: mv .lucy_ros_packages/lucy_config_generator "${COLCON_WS}/src/"
+
       - name: rosdep install
         working-directory: ${{ env.COLCON_WS }}
         shell: bash
@@ -86,7 +102,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           colcon build --symlink-install \
-            --packages-select ${{ inputs.package_name }} \
+            --packages-up-to ${{ inputs.package_name }} lucy_config_generator \
             --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 
       - name: colcon test
