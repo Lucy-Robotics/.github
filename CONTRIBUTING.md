@@ -10,17 +10,17 @@ Everyone taking part is expected to follow the [Code of Conduct](https://github.
 
 ## Questions, bugs and ideas
 
-1. Read the [documentation](https://docs.lucy-robotics.com).
-2. Search the existing issues of the repository, and comment on one that matches.
-3. Otherwise open an issue with the bug, feature or task template.
+Issues are tracked only in OpenProject, not in GitHub issues.
 
-Never report a vulnerability in a public issue. Follow the security policy in the repository's Security tab.
+1. Read the [documentation](https://docs.lucy-robotics.com).
+2. Search the work packages at <https://projects.lucy-robotics.com>, and comment on one that matches.
+3. Otherwise create a work package. Without OpenProject access, write to [contact@lucy-robotics.com](mailto:contact@lucy-robotics.com).
+
+Never report a vulnerability in a work package or any public place. Follow the security policy in the repository's Security tab.
 
 ## Tracking work
 
-Work is tracked in OpenProject at <https://projects.lucy-robotics.com>. Every change has a work package, created before the work starts. In this guide, `<wp>` and `<n>` are its number.
-
-If you have no OpenProject access, open a GitHub issue and ask a maintainer for a work package.
+Every change has a work package, created before the work starts. In this guide, `<wp>` is its number.
 
 ## Branches
 
@@ -59,12 +59,12 @@ Split files and code by single responsibility: each file, class and function doe
 - One pull request covers one work package, and one work package has one pull request. Size the work package accordingly.
 - A pull request is one reviewable topic of about 200 to 500 changed lines. Group small related changes, and split larger work into several work packages.
 - A hotfix goes alone in its own pull request, whatever its size.
-- The body is a list of short bullets (at most 12 words each), ending with the work package:
+- The body is a list of short bullets (at most 12 words each), ending with the work package link:
 
 ```
 - Check joint limits before sending a command
 - Add a test for out of range values
-- OP#123
+- https://projects.lucy-robotics.com/wp/123
 ```
 
 ## Review
