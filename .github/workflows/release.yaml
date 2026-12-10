@@ -9,15 +9,27 @@ on:
         type: string
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   create-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
+    - name: Check the version
+      run: |
+        if [[ ! "$VERSION" =~ ^v?[0-9]+(\.[0-9]+){1,2}(-[0-9A-Za-z.]+)?$ ]]; then
+          echo "::error::version must look like v1.2.3"
+          exit 1
+        fi
+
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         ref: dev
         fetch-depth: 0
@@ -29,31 +41,31 @@ jobs:
 
     - name: Create Release Branch
       run: |
-        git checkout -b release/${{ inputs.version }}
+        git checkout -b "release/$VERSION"
 
-        echo "${{ inputs.version }}" > version.txt
+        echo "$VERSION" > version.txt
 
         git add version.txt
-        git commit -m "Migrating to ${{ inputs.version }}"
-        git push origin release/${{ inputs.version }}
+        git commit -m "Migrating to $VERSION"
+        git push origin "release/$VERSION"
 
     - name: Create PR to Master
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         gh pr create \
-          --title "Release ${{ inputs.version }} -> Master" \
-          --body "Merge release ${{ inputs.version }} to master." \
+          --title "Release $VERSION -> Master" \
+          --body "Merge release $VERSION to master." \
           --base master \
-          --head release/${{ inputs.version }}
+          --head "release/$VERSION"
 
     - name: Create PR to Develop
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         gh pr create \
-          --title "Release ${{ inputs.version }} -> Dev" \
-          --body "Merge release ${{ inputs.version }} to dev." \
+          --title "Release $VERSION -> Dev" \
+          --body "Merge release $VERSION to dev." \
           --base dev \
-          --head release/${{ inputs.version }}
+          --head "release/$VERSION"
 
