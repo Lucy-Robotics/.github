@@ -1,0 +1,45 @@
+name: Dependency review
+
+on:
+  workflow_call:
+    inputs:
+      fail_build:
+        description: fail the job on findings at or above fail_on_severity
+        required: false
+        type: boolean
+        default: false
+      fail_on_severity:
+        description: lowest severity that counts as a failure (low, moderate, high, critical)
+        required: false
+        type: string
+        default: high
+      allow_licenses:
+        description: comma separated allowed licenses, empty disables the check
+        required: false
+        type: string
+        default: ""
+      deny_licenses:
+        description: comma separated forbidden licenses, empty disables the check
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5
+        with:
+          fail-on-severity: ${{ inputs.fail_on_severity }}
+          warn-only: ${{ !inputs.fail_build }}
+          license-check: ${{ inputs.allow_licenses != '' || inputs.deny_licenses != '' }}
+          allow-licenses: ${{ inputs.allow_licenses }}
+          deny-licenses: ${{ inputs.deny_licenses }}
+          comment-summary-in-pr: never

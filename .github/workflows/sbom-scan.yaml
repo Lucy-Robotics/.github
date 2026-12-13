@@ -1,0 +1,79 @@
+name: SBOM and vulnerability scan
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: directory to catalogue
+        required: false
+        type: string
+        default: "."
+      fail_build:
+        description: fail the job on findings at or above severity_cutoff
+        required: false
+        type: boolean
+        default: false
+      severity_cutoff:
+        description: lowest severity that counts as a failure
+        required: false
+        type: string
+        default: high
+      only_fixed:
+        description: report only vulnerabilities that have a fix
+        required: false
+        type: boolean
+        default: true
+      upload_sarif:
+        description: send findings to code scanning
+        required: false
+        type: boolean
+        default: false
+      artifact_name:
+        description: name of the uploaded SBOM artifact
+        required: false
+        type: string
+        default: sbom
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: SBOM and vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          path: ${{ inputs.path }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: sbom.cdx.json
+
+      - name: Scan SBOM
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
+        with:
+          sbom: sbom.cdx.json
+          only-fixed: ${{ inputs.only_fixed }}
+          severity-cutoff: ${{ inputs.severity_cutoff }}
+          fail-build: ${{ inputs.fail_build }}
+          output-format: sarif
+          output-file: grype.sarif
+
+      - name: Upload findings
+        if: ${{ !cancelled() && inputs.upload_sarif }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          sarif_file: grype.sarif
+          category: ${{ inputs.artifact_name }}
