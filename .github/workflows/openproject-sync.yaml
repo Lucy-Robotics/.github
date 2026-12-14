@@ -1,0 +1,33 @@
+name: OpenProject sync
+
+on:
+  workflow_call:
+    secrets:
+      OPENPROJECT_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync work packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENPROJECT_TOKEN: ${{ secrets.OPENPROJECT_TOKEN }}
+          OPENPROJECT_URL: https://projects.lucy-robotics.com
+          OPENPROJECT_USERS: ${{ vars.OPENPROJECT_USERS }}
+        run: node .github/scripts/openproject-sync/main.mjs
