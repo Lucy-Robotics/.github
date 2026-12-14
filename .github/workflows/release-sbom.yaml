@@ -1,0 +1,101 @@
+name: Release SBOM
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: directory to catalogue
+        required: false
+        type: string
+        default: "."
+      pixi_environment:
+        description: pixi environment to install and catalogue as well, empty for none
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    name: Build SBOMs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Source SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          path: ${{ inputs.path }}
+          format: cyclonedx-json
+          output-file: sbom-source.cdx.json
+          upload-artifact: false
+
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        if: ${{ inputs.pixi_environment != '' }}
+        with:
+          environments: ${{ inputs.pixi_environment }}
+          locked: true
+          cache: false
+
+      - name: Download syft
+        id: syft
+        if: ${{ inputs.pixi_environment != '' }}
+        uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0
+
+      - name: Pixi environment SBOM
+        if: ${{ inputs.pixi_environment != '' }}
+        env:
+          SYFT: ${{ steps.syft.outputs.cmd }}
+          ENVIRONMENT: ${{ inputs.pixi_environment }}
+        run: >-
+          "$SYFT" ".pixi/envs/$ENVIRONMENT"
+          --select-catalogers=+conda-meta-cataloger,+cargo-auditable-binary-cataloger
+          --output cyclonedx-json=sbom-pixi.cdx.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-sbom
+          path: sbom-*.cdx.json
+
+  attest:
+    name: Attest and attach SBOMs
+    needs: sbom
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-sbom
+
+      - name: Require a release event
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test -n "$TAG"
+
+      - name: Attach SBOMs to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" sbom-*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Attest source SBOM
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4
+        with:
+          subject-path: sbom-source.cdx.json
+          sbom-path: sbom-source.cdx.json
+
+      - name: Attest pixi SBOM
+        if: ${{ inputs.pixi_environment != '' }}
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4
+        with:
+          subject-path: sbom-pixi.cdx.json
+          sbom-path: sbom-pixi.cdx.json

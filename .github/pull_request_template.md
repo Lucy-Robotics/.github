@@ -1,0 +1,4 @@
+- <what changed, at most 12 words>
+- <why it changed, at most 12 words>
+- <how it was checked, at most 12 words>
+- https://projects.lucy-robotics.com/wp/<number>
