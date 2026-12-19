@@ -16,7 +16,7 @@ We started with [InMoov](https://inmoov.fr/), the humanoid created by **Gael LAN
 Lucy lets you control any robot, the same way, on real hardware and in simulation. It runs natively on Linux, macOS and Windows.
 * **Control Panel:** A web interface to see, move and calibrate the robot.
 * **Backends:** The same commands drive the emulator, Gazebo or the real robot.
-* **Addons:** Build anything you want on top of Lucy, or start with ours: teleoperation, poses, cameras.
+* **Addons:** Build anything you want on top of Lucy. Included: teleoperation, poses, camera streams.
 * **Safety:** Position limits and thermal protection run in the Rust firmware.
 * **Built with:** ROS 2 Jazzy, ros2_control, Rust, C++, Python and TypeScript.
 
