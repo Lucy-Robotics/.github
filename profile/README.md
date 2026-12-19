@@ -6,7 +6,7 @@
 
 If you want to talk about our projects, share ideas, or get involved, please join us on our [Discord server](https://discord.gg/g4KNZ3eeBd).
 
-We build open-source software that makes robotics simple: control any robot with Lucy, and talk to it with HuRI.
+We build open-source software that makes robotics simple. With Lucy, control any robot yourself, from your own code, with an AI agent, or by talking to it through HuRI.
 
 We started with [InMoov](https://inmoov.fr/), the humanoid created by **Gael LANGEVIN**. Our main focus today is the [SO-ARM101](https://github.com/TheRobotStudio/SO-ARM100), an affordable robot arm, and you can add your own robot.
 
