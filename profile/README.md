@@ -13,7 +13,7 @@ We started with [InMoov](https://inmoov.fr/), the humanoid created by **Gael LAN
 ## Project Structure
 
 ### [Lucy](https://github.com/Lucy-Robotics/lucy) | Robot Control
-Lucy lets you control any robot, the same way, on real hardware and in simulation. It runs natively on Windows, macOS and Linux.
+Lucy lets you control any robot, the same way, on real hardware and in simulation. It runs natively on Linux, macOS and Windows.
 * **Control Panel:** A web interface to see, move and calibrate the robot.
 * **Backends:** The same commands drive the emulator, Gazebo or the real robot.
 * **Addons:** Build anything you want on top of Lucy, or start with ours: teleoperation, poses, cameras.
