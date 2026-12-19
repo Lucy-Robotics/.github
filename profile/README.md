@@ -8,7 +8,7 @@ If you want to talk about our projects, share ideas, or get involved, please joi
 
 We build open-source software that makes robotics simple: control any robot with Lucy, and talk to it with HuRI.
 
-We started with [InMoov](https://inmoov.fr/), the humanoid created by **Gael LANGEVIN**. Lucy now also runs the SO-ARM101, and you can add your own robot.
+We started with [InMoov](https://inmoov.fr/), the humanoid created by **Gael LANGEVIN**. Our main focus today is the [SO-ARM101](https://github.com/TheRobotStudio/SO-ARM100), an affordable robot arm, and you can add your own robot.
 
 ## Project Structure
 
@@ -34,11 +34,17 @@ We believe that the future of robotics belongs to the community. Lucy Robotics i
 ## Getting started
 Start with the [Lucy repository](https://github.com/Lucy-Robotics/lucy): install it and move your first arm, no robot needed.
 
-## Why InMoov?
+## Our robots
+
+### InMoov, our first platform
 
 We chose **InMoov**, created by French sculptor and designer **Gael LANGEVIN**, as our first platform. Its **Creative Commons** licensing and established community make it an ideal foundation for rapid experimentation and collaborative development. By using a widely accessible open-source hardware standard, we ensure that our software remains verifiable and reproducible by researchers and makers worldwide.
 
 <img src="https://github.com/user-attachments/assets/5527703e-4fa9-4ef3-88d6-c5726f98082a" width="50%">
+
+### SO-ARM101, our focus today
+
+We now focus on the **SO-ARM101**, an open-source robot arm that is affordable and easy to build. Its motors report much more than their position, and Lucy shows it live: load, current, effort and temperature for every joint. Lucy also guides you through the calibration, and cuts the torque of a motor that overheats.
 
 ## Documentation
 
