@@ -13,6 +13,11 @@ beforeEach(() => {
 const status = (id = 82) => fake.tickets[id].status;
 const push = (extra) => handle(fake.ctx, 'push', { ref: 'refs/heads/cma/#82/x', sender: { login: 'cma' }, ...extra });
 const pr = (action, extra) => handle(fake.ctx, 'pull_request', { action, pull_request: pullRequest(extra) });
+const ciDone = (extra) =>
+  handle(fake.ctx, 'workflow_run', {
+    action: 'completed',
+    workflow_run: { event: 'pull_request', head_sha: 'head', pull_requests: [{ number: 90 }], ...extra },
+  });
 const merge = (base, head = 'cma/#82/sync') =>
   pr('closed', { merged: true, base: { ref: base }, head: { ref: head } });
 
@@ -104,4 +109,52 @@ test('a failing ticket does not stop the others', async () => {
   await pr('opened', { head: { ref: 'feat' }, body: 'OP#1 OP#82' });
   assert.equal(status(), 'In Review');
   assert.ok(fake.logs.includes('::warning::ticket 1: not found'));
+});
+
+test('a ready pull request waits for its required check before review', async () => {
+  fake.ctx.requiredCheck = 'ci-ok';
+  await pr('ready_for_review');
+  assert.equal(status(), 'In progress');
+  fake.green = ['head'];
+  await pr('edited');
+  assert.equal(status(), 'In Review');
+});
+
+test('a red or pending check keeps a reviewed ticket in review', async () => {
+  fake.ctx.requiredCheck = 'ci-ok';
+  fake.tickets[82].status = 'In Review';
+  await pr('edited');
+  assert.equal(status(), 'In Review');
+});
+
+test('a green CI run on a ready pull request asks for review', async () => {
+  fake.ctx.requiredCheck = 'ci-ok';
+  fake.pulls[90] = pullRequest();
+  fake.green = ['head'];
+  await ciDone();
+  assert.equal(status(), 'In Review');
+});
+
+test('a CI run on a draft, an older commit or a push changes nothing', async () => {
+  fake.ctx.requiredCheck = 'ci-ok';
+  fake.green = ['head', 'old'];
+  fake.pulls[90] = pullRequest({ draft: true });
+  await ciDone();
+  fake.pulls[90] = pullRequest();
+  await ciDone({ head_sha: 'old' });
+  await ciDone({ event: 'push' });
+  assert.deepEqual(fake.updates, []);
+});
+
+test('a resubmitted review waits for CI after changes were requested', async () => {
+  fake.ctx.requiredCheck = 'ci-ok';
+  fake.tickets[82].status = 'Review Failed';
+  fake.pulls[90] = pullRequest();
+  await ciDone();
+  assert.equal(status(), 'Review Failed');
+  await pr('ready_for_review');
+  assert.equal(status(), 'In progress');
+  fake.green = ['head'];
+  await ciDone();
+  assert.equal(status(), 'In Review');
 });

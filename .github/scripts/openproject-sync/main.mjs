@@ -17,6 +17,7 @@ async function main(env) {
     github,
     users: parseUsers(env.OPENPROJECT_USERS, log),
     hasDev: await github.hasBranch('dev'),
+    requiredCheck: env.REQUIRED_CHECK,
     log,
   };
   await handle(ctx, env.GITHUB_EVENT_NAME, JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')));

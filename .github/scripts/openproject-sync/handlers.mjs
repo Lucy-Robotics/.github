@@ -56,20 +56,40 @@ async function onMerge(ctx, pr) {
   });
 }
 
+async function checksGreen(ctx, pr) {
+  return !ctx.requiredCheck || ctx.github.checkPassed(pr.head.sha, ctx.requiredCheck);
+}
+
+async function syncOpen(ctx, pr, { draft = pr.draft, rework = false, resubmit = false } = {}) {
+  const inReview = !draft && (await checksGreen(ctx, pr));
+  const draftElsewhere = async (id) => (await otherOpenPullRequests(ctx, id, pr.number)).some((other) => other.draft);
+  await syncAll(ctx, ticketsOf(pr), `pull request ${pr.number}`, {
+    target: inReview ? 'In Review' : 'In progress',
+    login: pr.user.login,
+    flags: { rework, resubmit },
+    waits: inReview ? draftElsewhere : undefined,
+  });
+}
+
 async function onPullRequest(ctx, { action, pull_request: pr }) {
   if (action === 'closed') {
     if (pr.merged) await onMerge(ctx, pr);
     return;
   }
   if (!PR_ACTIONS.includes(action) || pr.state === 'closed') return;
-  const draft = pr.draft || action === 'converted_to_draft';
-  const draftElsewhere = async (id) => (await otherOpenPullRequests(ctx, id, pr.number)).some((other) => other.draft);
-  await syncAll(ctx, ticketsOf(pr), `pull request ${pr.number}`, {
-    target: draft ? 'In progress' : 'In Review',
-    login: pr.user.login,
-    flags: { rework: action === 'converted_to_draft', resubmit: action === 'ready_for_review' },
-    waits: draft ? undefined : draftElsewhere,
+  await syncOpen(ctx, pr, {
+    draft: pr.draft || action === 'converted_to_draft',
+    rework: action === 'converted_to_draft',
+    resubmit: action === 'ready_for_review',
   });
+}
+
+async function onWorkflowRun(ctx, { action, workflow_run: run }) {
+  if (action !== 'completed' || run.event !== 'pull_request') return;
+  for (const { number } of run.pull_requests) {
+    const pr = await ctx.github.pullRequest(number);
+    if (pr?.state === 'open' && !pr.draft && pr.head.sha === run.head_sha) await syncOpen(ctx, pr);
+  }
 }
 
 async function onReview(ctx, { action, review, pull_request: pr }) {
@@ -77,7 +97,12 @@ async function onReview(ctx, { action, review, pull_request: pr }) {
   await syncAll(ctx, ticketsOf(pr), `pull request ${pr.number}`, { target: 'Review Failed' });
 }
 
-const HANDLERS = { push: onPush, pull_request: onPullRequest, pull_request_review: onReview };
+const HANDLERS = {
+  push: onPush,
+  pull_request: onPullRequest,
+  pull_request_review: onReview,
+  workflow_run: onWorkflowRun,
+};
 
 export async function handle(ctx, eventName, event) {
   await HANDLERS[eventName]?.(ctx, event);

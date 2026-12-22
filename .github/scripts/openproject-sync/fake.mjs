@@ -1,5 +1,5 @@
 export function createFake() {
-  const fake = { tickets: {}, open: [], released: [], updates: [], logs: [] };
+  const fake = { tickets: {}, open: [], released: [], pulls: {}, green: [], updates: [], logs: [] };
 
   fake.add = (id, status, extra = {}) => {
     fake.tickets[id] = { id, status, assigneeId: null, parentId: null, ...extra };
@@ -23,6 +23,8 @@ export function createFake() {
     github: {
       openPullRequests: async () => fake.open,
       commitMessagesPullRequests: async () => fake.released,
+      pullRequest: async (number) => fake.pulls[number] ?? null,
+      checkPassed: async (sha) => fake.green.includes(sha),
     },
   };
   return fake;
@@ -33,7 +35,8 @@ export const pullRequest = (extra = {}) => ({
   draft: false,
   merged: false,
   body: '',
-  head: { ref: 'cma/#82/sync' },
+  state: 'open',
+  head: { ref: 'cma/#82/sync', sha: 'head' },
   base: { ref: 'dev' },
   user: { login: 'cma' },
   ...extra,
