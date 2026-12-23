@@ -16,6 +16,6 @@ export function nextStatus(current, target, { rework = false, resubmit = false }
   if (current === target || isFinal(current) || !(current in RANKS)) return null;
   if (target === 'Review Failed') return ['In progress', 'In Review'].includes(current) ? target : null;
   if (rework && current === 'In Review' && target === 'In progress') return target;
-  if (current === 'Review Failed' && target === 'In Review') return resubmit ? target : null;
+  if (current === 'Review Failed' && ['In Review', 'In progress'].includes(target)) return resubmit ? target : null;
   return RANKS[target] > RANKS[current] ? target : null;
 }

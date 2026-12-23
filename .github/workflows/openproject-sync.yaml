@@ -2,6 +2,11 @@ name: OpenProject sync
 
 on:
   workflow_call:
+    inputs:
+      required_check:
+        description: Check run that must succeed on the head before review, none when empty
+        type: string
+        default: ''
     secrets:
       OPENPROJECT_TOKEN:
         required: false
@@ -15,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      checks: read
       contents: read
       pull-requests: read
     steps:
@@ -30,4 +36,5 @@ jobs:
           OPENPROJECT_TOKEN: ${{ secrets.OPENPROJECT_TOKEN }}
           OPENPROJECT_URL: https://projects.lucy-robotics.com
           OPENPROJECT_USERS: ${{ vars.OPENPROJECT_USERS }}
+          REQUIRED_CHECK: ${{ inputs.required_check }}
         run: node .github/scripts/openproject-sync/main.mjs

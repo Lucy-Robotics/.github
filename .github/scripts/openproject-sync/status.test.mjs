@@ -24,6 +24,8 @@ test('goes back to In progress only on rework', () => {
 test('leaves Review Failed for review only on resubmit', () => {
   assert.equal(nextStatus('Review Failed', 'In Review'), null);
   assert.equal(nextStatus('Review Failed', 'In Review', { resubmit: true }), 'In Review');
+  assert.equal(nextStatus('Review Failed', 'In progress'), null);
+  assert.equal(nextStatus('Review Failed', 'In progress', { resubmit: true }), 'In progress');
   assert.equal(nextStatus('Review Failed', 'To Release'), 'To Release');
   assert.equal(nextStatus('Review Failed', 'Closed'), 'Closed');
 });

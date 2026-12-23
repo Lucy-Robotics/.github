@@ -30,3 +30,11 @@ test('open pull requests of other repositories keep their repository in the numb
   });
   assert.deepEqual((await client.openPullRequests()).map((pull) => pull.number), ['other#2']);
 });
+
+test('a required check passes only when its latest run succeeded', async () => {
+  const runs = (...conclusions) => ({ check_runs: conclusions.map((conclusion, id) => ({ id, conclusion })) });
+  assert.equal(await github({ '/commits/a/check-runs': runs('skipped', 'success') }).checkPassed('a', 'ci-ok'), true);
+  assert.equal(await github({ '/commits/a/check-runs': runs('success', 'skipped') }).checkPassed('a', 'ci-ok'), false);
+  assert.equal(await github({ '/commits/a/check-runs': runs('success', null) }).checkPassed('a', 'ci-ok'), false);
+  assert.equal(await github({ '/commits/a/check-runs': runs() }).checkPassed('a', 'ci-ok'), false);
+});
