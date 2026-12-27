@@ -14,7 +14,8 @@ export function createTracker(baseUrl, token, fetchImpl = fetch) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.ok) return response.json();
-    throw Object.assign(new Error(`${method} ${path}: ${response.status}`), { status: response.status });
+    const { message = '' } = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(`${method} ${path}: ${response.status} ${message}`.trim()), { status: response.status });
   }
 
   const read = (id) => request('GET', `/api/v3/work_packages/${Number(id)}`);

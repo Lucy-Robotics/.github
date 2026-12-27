@@ -13,11 +13,6 @@ beforeEach(() => {
 const status = (id = 82) => fake.tickets[id].status;
 const push = (extra) => handle(fake.ctx, 'push', { ref: 'refs/heads/cma/#82/x', sender: { login: 'cma' }, ...extra });
 const pr = (action, extra) => handle(fake.ctx, 'pull_request', { action, pull_request: pullRequest(extra) });
-const ciDone = (extra) =>
-  handle(fake.ctx, 'workflow_run', {
-    action: 'completed',
-    workflow_run: { event: 'pull_request', head_sha: 'head', pull_requests: [{ number: 90 }], ...extra },
-  });
 const merge = (base, head = 'cma/#82/sync') =>
   pr('closed', { merged: true, base: { ref: base }, head: { ref: head } });
 
@@ -127,34 +122,32 @@ test('a red or pending check keeps a reviewed ticket in review', async () => {
   assert.equal(status(), 'In Review');
 });
 
-test('a green CI run on a ready pull request asks for review', async () => {
+test('a push to a ready pull request asks for review once CI is green', async () => {
   fake.ctx.requiredCheck = 'ci-ok';
-  fake.pulls[90] = pullRequest();
+  await pr('synchronize');
+  assert.equal(status(), 'In progress');
   fake.green = ['head'];
-  await ciDone();
+  await pr('synchronize');
   assert.equal(status(), 'In Review');
 });
 
-test('a CI run on a draft, an older commit or a push changes nothing', async () => {
+test('a push to a draft never asks for review', async () => {
   fake.ctx.requiredCheck = 'ci-ok';
-  fake.green = ['head', 'old'];
-  fake.pulls[90] = pullRequest({ draft: true });
-  await ciDone();
-  fake.pulls[90] = pullRequest();
-  await ciDone({ head_sha: 'old' });
-  await ciDone({ event: 'push' });
-  assert.deepEqual(fake.updates, []);
+  fake.green = ['head'];
+  await pr('synchronize', { draft: true });
+  assert.equal(status(), 'In progress');
 });
 
 test('a resubmitted review waits for CI after changes were requested', async () => {
   fake.ctx.requiredCheck = 'ci-ok';
   fake.tickets[82].status = 'Review Failed';
-  fake.pulls[90] = pullRequest();
-  await ciDone();
+  fake.green = ['head'];
+  await pr('synchronize');
   assert.equal(status(), 'Review Failed');
+  fake.green = [];
   await pr('ready_for_review');
   assert.equal(status(), 'In progress');
   fake.green = ['head'];
-  await ciDone();
+  await pr('ready_for_review');
   assert.equal(status(), 'In Review');
 });
