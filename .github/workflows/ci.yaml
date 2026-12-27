@@ -45,3 +45,17 @@ jobs:
     uses: ./.github/workflows/pr-report.yaml
     with:
       workflows: CI
+
+  openproject:
+    name: OpenProject sync
+    needs: [test, lint]
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/openproject-sync.yaml
+    with:
+      required_check: Script tests
+    secrets:
+      OPENPROJECT_TOKEN: ${{ secrets.OPENPROJECT_TOKEN }}
