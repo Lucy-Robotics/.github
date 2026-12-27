@@ -1,5 +1,5 @@
 export function createFake() {
-  const fake = { tickets: {}, open: [], released: [], green: [], updates: [], logs: [] };
+  const fake = { tickets: {}, open: [], released: [], green: [], reviewers: [], updates: [], logs: [] };
 
   fake.add = (id, status, extra = {}) => {
     fake.tickets[id] = { id, status, assigneeId: null, parentId: null, ...extra };
@@ -23,6 +23,7 @@ export function createFake() {
     github: {
       openPullRequests: async () => fake.open,
       commitMessagesPullRequests: async () => fake.released,
+      reviewers: async () => fake.reviewers,
       checkPassed: async (sha) => fake.green.includes(sha),
     },
   };

@@ -70,6 +70,21 @@ test('requested changes fail the review until it is resubmitted', async () => {
   assert.equal(status(), 'In Review');
 });
 
+test('asking a reviewer again resubmits a failed review, asking someone new does not', async () => {
+  fake.tickets[82].status = 'Review Failed';
+  fake.reviewers = ['p2'];
+  const ask = (login) =>
+    handle(fake.ctx, 'pull_request', {
+      action: 'review_requested',
+      pull_request: pullRequest(),
+      requested_reviewer: { login },
+    });
+  await ask('p3');
+  assert.equal(status(), 'Review Failed');
+  await ask('p2');
+  assert.equal(status(), 'In Review');
+});
+
 test('merging follows the base branch', async () => {
   await merge('cma/#80/stack');
   await merge('dev', 'release/1');

@@ -2,7 +2,15 @@ import { followParent } from './parents.mjs';
 import { ticketsFor } from './refs.mjs';
 import { isFinal, nextStatus } from './status.mjs';
 
-const PR_ACTIONS = ['opened', 'synchronize', 'reopened', 'edited', 'ready_for_review', 'converted_to_draft'];
+const PR_ACTIONS = [
+  'opened',
+  'synchronize',
+  'reopened',
+  'edited',
+  'ready_for_review',
+  'review_requested',
+  'converted_to_draft',
+];
 const LONG_LIVED = ['refs/heads/dev', 'refs/heads/master'];
 
 const ticketsOf = (pr) => ticketsFor(pr.head.ref, pr.body);
@@ -71,7 +79,13 @@ async function syncOpen(ctx, pr, { draft = pr.draft, rework = false, resubmit = 
   });
 }
 
-async function onPullRequest(ctx, { action, pull_request: pr }) {
+async function isResubmit(ctx, action, pr, reviewer) {
+  if (action === 'ready_for_review') return true;
+  if (action !== 'review_requested' || !reviewer) return false;
+  return (await ctx.github.reviewers(pr.number)).includes(reviewer.login);
+}
+
+async function onPullRequest(ctx, { action, pull_request: pr, requested_reviewer: reviewer }) {
   if (action === 'closed') {
     if (pr.merged) await onMerge(ctx, pr);
     return;
@@ -80,7 +94,7 @@ async function onPullRequest(ctx, { action, pull_request: pr }) {
   await syncOpen(ctx, pr, {
     draft: pr.draft || action === 'converted_to_draft',
     rework: action === 'converted_to_draft',
-    resubmit: action === 'ready_for_review',
+    resubmit: await isResubmit(ctx, action, pr, reviewer),
   });
 }
 
