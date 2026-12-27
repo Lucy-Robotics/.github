@@ -44,9 +44,6 @@ export function createGithub(token, repository, fetchImpl = fetch) {
       const here = await paginate(`/repos/${repository}/pulls?state=open`);
       return [...here, ...(await elsewhere())];
     },
-    async pullRequest(number) {
-      return request(`/repos/${repository}/pulls/${number}`);
-    },
     async checkPassed(sha, name) {
       const query = `check_name=${encodeURIComponent(name)}&filter=latest`;
       const { check_runs: runs } = await request(`/repos/${repository}/commits/${sha}/check-runs?${query}`);

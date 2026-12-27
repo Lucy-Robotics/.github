@@ -9,7 +9,7 @@ function server(patchStatuses = [200]) {
   const fetchImpl = async (url, { method, body }) => {
     calls.push({ method, url, body: body && JSON.parse(body) });
     const reply = (status, json) => ({ ok: status < 300, status, json: async () => json });
-    if (method === 'PATCH') return reply(patchStatuses.shift() ?? 200, {});
+    if (method === 'PATCH') return reply(patchStatuses.shift() ?? 200, { message: 'the reason' });
     if (url.endsWith('/statuses')) return reply(200, { _embedded: { elements: [{ id: 9, name: 'In Review' }] } });
     lockVersion += 1;
     return reply(200, {
@@ -37,6 +37,11 @@ test('update gives up on a refused transition without retrying', async () => {
   const { calls, tracker } = server([422]);
   await assert.rejects(tracker.update(481, { status: 'In Review' }), /422/);
   assert.equal(patches(calls).length, 1);
+});
+
+test('a refused update says why', async () => {
+  const { tracker } = server([403]);
+  await assert.rejects(tracker.update(481, { status: 'In Review' }), /403 the reason$/);
 });
 
 test('update refuses a status OpenProject does not have', async () => {

@@ -2,7 +2,7 @@ import { followParent } from './parents.mjs';
 import { ticketsFor } from './refs.mjs';
 import { isFinal, nextStatus } from './status.mjs';
 
-const PR_ACTIONS = ['opened', 'reopened', 'edited', 'ready_for_review', 'converted_to_draft'];
+const PR_ACTIONS = ['opened', 'synchronize', 'reopened', 'edited', 'ready_for_review', 'converted_to_draft'];
 const LONG_LIVED = ['refs/heads/dev', 'refs/heads/master'];
 
 const ticketsOf = (pr) => ticketsFor(pr.head.ref, pr.body);
@@ -84,14 +84,6 @@ async function onPullRequest(ctx, { action, pull_request: pr }) {
   });
 }
 
-async function onWorkflowRun(ctx, { action, workflow_run: run }) {
-  if (action !== 'completed' || run.event !== 'pull_request') return;
-  for (const { number } of run.pull_requests) {
-    const pr = await ctx.github.pullRequest(number);
-    if (pr?.state === 'open' && !pr.draft && pr.head.sha === run.head_sha) await syncOpen(ctx, pr);
-  }
-}
-
 async function onReview(ctx, { action, review, pull_request: pr }) {
   if (action !== 'submitted' || review.state !== 'changes_requested') return;
   await syncAll(ctx, ticketsOf(pr), `pull request ${pr.number}`, { target: 'Review Failed' });
@@ -101,7 +93,6 @@ const HANDLERS = {
   push: onPush,
   pull_request: onPullRequest,
   pull_request_review: onReview,
-  workflow_run: onWorkflowRun,
 };
 
 export async function handle(ctx, eventName, event) {
