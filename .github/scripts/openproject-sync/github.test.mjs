@@ -38,3 +38,8 @@ test('a required check passes only when its latest run succeeded', async () => {
   assert.equal(await github({ '/commits/a/check-runs': runs('success', null) }).checkPassed('a', 'ci-ok'), false);
   assert.equal(await github({ '/commits/a/check-runs': runs() }).checkPassed('a', 'ci-ok'), false);
 });
+
+test('reviewers are the authors of the submitted reviews, deleted accounts included', async () => {
+  const client = github({ '/pulls/9/reviews': [{ user: { login: 'p2' } }, { user: null }] });
+  assert.deepEqual(await client.reviewers(9), ['p2', undefined]);
+});
